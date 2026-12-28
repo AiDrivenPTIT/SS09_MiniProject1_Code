@@ -1,4 +1,5 @@
-const { readData } = require('./store');
+const { readData, writeData } = require('./store');
+const { today, addDays, formatDate } = require('./dates');
 
 function cleanCode(text) {
   return String(text || '').trim();
@@ -21,4 +22,64 @@ function listBooks() {
   return { code: 0, lines };
 }
 
-module.exports = { cleanCode, availableCopies, formatBookLine, listBooks };
+function nextLoanCode(loans) {
+  let maxNum = 0;
+  for (const loan of loans) {
+    const match = /^PM(\d+)$/.exec(loan.code);
+    if (match) {
+      const num = Number(match[1]);
+      if (num > maxNum) maxNum = num;
+    }
+  }
+  return `PM${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+function borrowBook(bookArg, readerArg) {
+  const bookInput = cleanCode(bookArg);
+  const readerInput = cleanCode(readerArg);
+  if (!bookInput || !readerInput) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js borrow <mã sách> <mã bạn đọc>'] };
+  }
+  const books = readData('books');
+  const readers = readData('readers');
+  const loans = readData('loans');
+
+  const book = books.find((b) => b.code.toUpperCase() === bookInput.toUpperCase());
+  if (!book) {
+    return { code: 1, errors: [`Không có sách ${bookInput}`] };
+  }
+  const reader = readers.find((r) => r.code.toUpperCase() === readerInput.toUpperCase());
+  if (!reader) {
+    return { code: 1, errors: [`Không có bạn đọc ${readerInput}`] };
+  }
+
+  const now = today();
+  const readerLoans = loans.filter((l) => l.reader === reader.code && l.return_date === null);
+  if (readerLoans.some((l) => l.due_date < now)) {
+    return { code: 1, errors: [`${reader.code} có sách quá hạn, cần trả trước khi mượn`] };
+  }
+  if (readerLoans.length >= 3) {
+    return { code: 1, errors: [`${reader.code} đang mượn 3 cuốn, không mượn thêm được`] };
+  }
+  if (availableCopies(book, loans) <= 0) {
+    return { code: 1, errors: [`Sách ${book.code} đã hết bản`] };
+  }
+
+  const code = nextLoanCode(loans);
+  const due = addDays(now, 14);
+  loans.push({
+    code,
+    book: book.code,
+    reader: reader.code,
+    borrow_date: now,
+    due_date: due,
+    return_date: null,
+  });
+  writeData('loans', loans);
+  return {
+    code: 0,
+    lines: [`Đã tạo phiếu ${code}: ${book.code} cho ${reader.code}, hạn trả ${formatDate(due)}`],
+  };
+}
+
+module.exports = { cleanCode, availableCopies, formatBookLine, listBooks, borrowBook };
