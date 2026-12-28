@@ -6,6 +6,7 @@
 - Chạy thử mượn sách trên bản sao: `node scripts/try.js borrow S03 BD05`
 - Chạy thử trả sách trên bản sao: `node scripts/try.js return PM004`
 - Chạy thử phiếu quá hạn trên bản sao: `node scripts/try.js overdue`
+- Chạy thử tìm sách trên bản sao: `node scripts/try.js find mang`
 
 ## Cấu trúc thư mục
 - `src/app.js`: điểm vào CLI (`run(params)`), đọc tham số, điều phối lệnh và in `USAGE`.

@@ -121,4 +121,30 @@ function listOverdue() {
   return { code: 0, lines };
 }
 
-module.exports = { cleanCode, availableCopies, formatBookLine, listBooks, borrowBook, returnBook, listOverdue };
+function foldText(text) {
+  return String(text || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase();
+}
+
+function findBooks(keywordArg) {
+  const query = foldText(keywordArg);
+  if (!query) {
+    return { code: 1, errors: ['Cách dùng: node src/app.js find <từ khóa>'] };
+  }
+  const books = readData('books');
+  const loans = readData('loans');
+  const matched = books.filter(
+    (b) => foldText(b.name).includes(query) || foldText(b.author).includes(query),
+  );
+  if (matched.length === 0) {
+    return { code: 0, lines: ['Không tìm thấy sách phù hợp'] };
+  }
+  return { code: 0, lines: matched.map((b) => formatBookLine(b, loans)) };
+}
+
+module.exports = { cleanCode, availableCopies, formatBookLine, listBooks, borrowBook, returnBook, listOverdue, findBooks };
