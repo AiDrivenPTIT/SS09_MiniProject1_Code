@@ -106,4 +106,19 @@ function returnBook(loanArg) {
   };
 }
 
-module.exports = { cleanCode, availableCopies, formatBookLine, listBooks, borrowBook, returnBook };
+function listOverdue() {
+  const now = today();
+  const loans = readData('loans');
+  const overdueLoans = loans
+    .filter((l) => l.return_date === null && l.due_date < now)
+    .sort((a, b) => (a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : a.code.localeCompare(b.code)));
+  if (overdueLoans.length === 0) {
+    return { code: 0, lines: ['Không có phiếu quá hạn'] };
+  }
+  const lines = overdueLoans.map(
+    (l) => `${l.code} | ${l.book} | ${l.reader} | hạn ${formatDate(l.due_date)} | trễ ${daysBetween(l.due_date, now)} ngày`,
+  );
+  return { code: 0, lines };
+}
+
+module.exports = { cleanCode, availableCopies, formatBookLine, listBooks, borrowBook, returnBook, listOverdue };
